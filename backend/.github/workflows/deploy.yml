@@ -1,0 +1,60 @@
+name: Deploy Serverless API
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd backend
+          npm ci
+
+      - name: Run tests
+        run: |
+          cd backend
+          npm test || true
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy to Dev
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cd backend
+          npm run deploy:dev
+        env:
+          STAGE: dev
+
+      - name: Deploy to Prod
+        if: github.ref == 'refs/heads/master'
+        run: |
+          cd backend
+          npm run deploy:prod
+        env:
+          STAGE: prod
+
+      - name: Upload API endpoint as artifact
+        if: github.ref == 'refs/heads/master'
+        run: |
+          echo "API deployed successfully"

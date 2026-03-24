@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.serverless/
+*.zip
+*.log
+.env
+.env.local
+.DS_Store
